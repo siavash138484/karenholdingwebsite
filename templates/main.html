@@ -1,0 +1,258 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scroll Experience</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #050505;
+            --glass-bg: rgba(255,255,255,0.04);
+            --glass-border: rgba(255,255,255,0.08);
+            --glass-blur: 24px;
+            --text-primary: #f0f0f0;
+            --text-secondary: rgba(255,255,255,0.45);
+        }
+
+        body { background: var(--bg); color: var(--text-primary); font-family: "Inter", sans-serif; overflow-x: hidden; }
+
+        /* Loader */
+        #loader { position: fixed; inset: 0; background: var(--bg); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; transition: opacity 0.7s ease; }
+        #loader.hidden { opacity: 0; pointer-events: none; }
+        .loader-label { font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(255,255,255,0.3); }
+        .progress-track { width: 160px; height: 1px; background: rgba(255,255,255,0.07); position: relative; overflow: hidden; }
+        .progress-fill { position: absolute; left: 0; top: 0; height: 100%; width: 0%; background: rgba(255,255,255,0.6); transition: width 0.1s linear; }
+
+        /* Hero */
+        .hero-section { position: relative; height: 2500vh; }
+        .sticky-container { position: sticky; top: 0; height: 100vh; width: 100%; overflow: hidden; }
+        canvas#hero-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+        /* Part dots */
+        .part-indicator { position: absolute; top: 36px; right: 40px; z-index: 10; display: flex; gap: 8px; opacity: 0; transition: opacity 0.5s; }
+        .part-dot { width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,0.18); transition: background 0.4s, transform 0.4s; }
+        .part-dot.active { background: rgba(255,255,255,0.9); transform: scale(1.5); }
+
+        /* Overlays */
+        .text-overlay { position: absolute; z-index: 5; opacity: 0; pointer-events: none; }
+
+        #overlay-1 { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 24px; }
+        #overlay-1 h1 { font-size: clamp(2.2rem, 5vw, 3.8rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+        #overlay-1 p { margin-top: 16px; font-size: clamp(0.9rem, 1.4vw, 1.05rem); font-weight: 300; color: var(--text-secondary); }
+
+        #overlay-2 { bottom: 80px; left: 60px; max-width: 420px; }
+        #overlay-3 { inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 24px; }
+        #overlay-3 h2 { font-size: clamp(1.8rem, 4vw, 3.2rem); font-weight: 600; letter-spacing: -0.02em; }
+        #overlay-3 p { margin-top: 12px; font-size: 0.9rem; color: var(--text-secondary); }
+        #overlay-4 { bottom: 80px; right: 60px; max-width: 400px; text-align: right; }
+        #overlay-5 { inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 24px; }
+        #overlay-5 h2 { font-size: clamp(2rem, 4.5vw, 3.6rem); font-weight: 700; letter-spacing: -0.02em; }
+        #overlay-5 p { margin-top: 14px; font-size: 1rem; color: var(--text-secondary); }
+
+        /* Glass card */
+        .glass-card { background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 20px; backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur)); padding: 32px 40px; }
+        .glass-card h2 { font-size: clamp(1.5rem, 3vw, 2.2rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+        .glass-card p { margin-top: 10px; font-size: 0.88rem; font-weight: 300; color: var(--text-secondary); line-height: 1.65; }
+        .eyebrow { font-size: 0.62rem; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(255,255,255,0.25); margin-bottom: 12px; }
+
+        /* End */
+        .end-section { height: 100vh; display: flex; align-items: center; justify-content: center; border-top: 1px solid rgba(255,255,255,0.04); }
+        .end-section p { font-size: 0.8rem; letter-spacing: 0.15em; text-transform: uppercase; color: rgba(255,255,255,0.12); }
+    </style>
+</head>
+<body>
+
+<div id="loader">
+    <div class="loader-label">Loading</div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+</div>
+
+<div class="hero-section" id="hero">
+    <div class="sticky-container">
+        <canvas id="hero-canvas"></canvas>
+
+        <div class="part-indicator" id="part-indicator">
+            <div class="part-dot active"></div>
+            <div class="part-dot"></div>
+            <div class="part-dot"></div>
+            <div class="part-dot"></div>
+            <div class="part-dot"></div>
+        </div>
+
+        <!-- Part 1 — centered hero -->
+        <div class="text-overlay" id="overlay-1">
+            <div class="glass-card" style="padding: 48px 64px; max-width: 640px;">
+                <div class="eyebrow">Chapter One</div>
+                <h1>The Beginning<br>of Everything</h1>
+                <p>A journey through vision, craft, and the moments that define us.</p>
+            </div>
+        </div>
+
+        <!-- Part 2 — bottom left -->
+        <div class="text-overlay" id="overlay-2">
+            <div class="glass-card">
+                <div class="eyebrow">Chapter Two</div>
+                <h2>Form Follows<br>Feeling</h2>
+                <p>Every detail shaped with intention. Nothing left to chance.</p>
+            </div>
+        </div>
+
+        <!-- Part 3 — centered minimal -->
+        <div class="text-overlay" id="overlay-3">
+            <div>
+                <div class="eyebrow" style="text-align:center; margin-bottom:16px;">Chapter Three</div>
+                <h2>Less Noise.<br>More Signal.</h2>
+                <p>Clarity is the ultimate luxury.</p>
+            </div>
+        </div>
+
+        <!-- Part 4 — bottom right -->
+        <div class="text-overlay" id="overlay-4">
+            <div class="glass-card">
+                <div class="eyebrow" style="text-align:right;">Chapter Four</div>
+                <h2>Built to<br>Last</h2>
+                <p>Designed for today. Engineered for tomorrow.</p>
+            </div>
+        </div>
+
+        <!-- Part 5 — centered closing -->
+        <div class="text-overlay" id="overlay-5">
+            <div>
+                <div class="eyebrow" style="text-align:center; margin-bottom:16px;">Chapter Five</div>
+                <h2>The Future<br>Is Now</h2>
+                <p>Step into what comes next.</p>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div class="end-section"><p>Scroll experience complete</p></div>
+
+<script>
+    gsap.registerPlugin(ScrollTrigger);
+
+    const FRAMES_PER_PART = 120;
+    const TOTAL_PARTS = 5;
+    const TOTAL_FRAMES = FRAMES_PER_PART * TOTAL_PARTS;
+
+    const canvas = document.getElementById("hero-canvas");
+    const ctx = canvas.getContext("2d");
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const partBase = [
+        "{{ url_for('static', filename='frames/part1/frame_') }}",
+        "{{ url_for('static', filename='frames/part2/frame_') }}",
+        "{{ url_for('static', filename='frames/part3/frame_') }}",
+        "{{ url_for('static', filename='frames/part4/frame_') }}",
+        "{{ url_for('static', filename='frames/part5/frame_') }}"
+    ];
+
+    function framePath(partIdx, frameIdx) {
+        return partBase[partIdx] + String(frameIdx + 1).padStart(4, "0") + ".jpg";
+    }
+
+    const images = [];
+    let loadedCount = 0;
+    const progressFill = document.getElementById("progress-fill");
+    const loader = document.getElementById("loader");
+    const partIndicator = document.getElementById("part-indicator");
+    const dots = document.querySelectorAll(".part-dot");
+
+    for (let p = 0; p < TOTAL_PARTS; p++) {
+        for (let f = 0; f < FRAMES_PER_PART; f++) {
+            const img = new Image();
+            img.src = framePath(p, f);
+            img.onload = img.onerror = () => {
+                loadedCount++;
+                progressFill.style.width = (loadedCount / TOTAL_FRAMES * 100) + "%";
+                if (loadedCount === TOTAL_FRAMES) {
+                    loader.classList.add("hidden");
+                    partIndicator.style.opacity = "1";
+                    render(0);
+                    startAnimation();
+                }
+            };
+            images.push(img);
+        }
+    }
+
+    function render(frameIndex) {
+        const idx = Math.min(Math.max(Math.round(frameIndex), 0), TOTAL_FRAMES - 1);
+        const img = images[idx];
+        if (!img || !img.complete || !img.naturalWidth) return;
+        const hR = canvas.width / img.naturalWidth;
+        const vR = canvas.height / img.naturalHeight;
+        const ratio = Math.max(hR, vR);
+        const cx = (canvas.width - img.naturalWidth * ratio) / 2;
+        const cy = (canvas.height - img.naturalHeight * ratio) / 2;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight, cx, cy, img.naturalWidth * ratio, img.naturalHeight * ratio);
+    }
+
+    window.addEventListener("resize", () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    });
+
+    function updateDots(part) {
+        dots.forEach((d, i) => d.classList.toggle("active", i === part));
+    }
+
+    function startAnimation() {
+        const state = { frame: 0 };
+        const tl = gsap.timeline({
+            scrollTrigger: {
+                trigger: "#hero",
+                start: "top top",
+                end: "bottom bottom",
+                scrub: 1.2,
+                onUpdate(self) {
+                    const p = Math.min(Math.floor(self.progress * TOTAL_PARTS), TOTAL_PARTS - 1);
+                    updateDots(p);
+                }
+            }
+        });
+
+        tl.to(state, {
+            frame: TOTAL_FRAMES - 1,
+            ease: "none",
+            duration: 10,
+            onUpdate() { render(state.frame); }
+        }, 0);
+
+        // Part 1 — center fade in/out
+        tl.fromTo("#overlay-1", { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, 0.25)
+          .to("#overlay-1", { opacity: 0, y: -28, duration: 0.35, ease: "power2.in" }, 1.65);
+
+        // Part 2 — slide from left
+        tl.fromTo("#overlay-2", { opacity: 0, x: -36 }, { opacity: 1, x: 0, duration: 0.4, ease: "power2.out" }, 2.2)
+          .to("#overlay-2", { opacity: 0, x: -36, duration: 0.35, ease: "power2.in" }, 3.65);
+
+        // Part 3 — scale up
+        tl.fromTo("#overlay-3", { opacity: 0, scale: 0.93 }, { opacity: 1, scale: 1, duration: 0.45, ease: "power2.out" }, 4.2)
+          .to("#overlay-3", { opacity: 0, scale: 1.06, duration: 0.35, ease: "power2.in" }, 5.65);
+
+        // Part 4 — slide from right
+        tl.fromTo("#overlay-4", { opacity: 0, x: 36 }, { opacity: 1, x: 0, duration: 0.4, ease: "power2.out" }, 6.2)
+          .to("#overlay-4", { opacity: 0, x: 36, duration: 0.35, ease: "power2.in" }, 7.65);
+
+        // Part 5 — fade up
+        tl.fromTo("#overlay-5", { opacity: 0, y: 36 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 8.2)
+          .to("#overlay-5", { opacity: 0, duration: 0.45, ease: "power2.in" }, 9.5);
+    }
+</script>
+</body>
+</html>
